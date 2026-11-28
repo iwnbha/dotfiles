@@ -2,6 +2,7 @@ local mason_tools = {
   -- Shared native debugging. clangd and clang-format come from the same
   -- rolling Homebrew LLVM toolchain as the compiler.
   "codelldb",
+  "cortex-debug",
   "gersemi",
   -- Markdown linting/formatting is editor-only and intentionally owned by
   -- Mason rather than the global Homebrew profiles.
@@ -91,6 +92,7 @@ return {
           before_init = require("config.clangd_context").before_init,
           cmd = {
             homebrew_llvm_tool("clangd"),
+            require("config.stm32").query_driver_argument(),
             -- Neovim records all server stderr as ERROR, including clangd's
             -- default per-request INFO traces. Keep actual errors, not traffic.
             "--log=error",

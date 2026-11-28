@@ -113,3 +113,5 @@ Programmer 参数以本机 `stm32 cli --help` 和 [ST 官方 CLI 手册](https:/
 及补全文件。`python3 tests/zsh/stm32_test.py` 全部调用隔离的假工具，覆盖原生参数透传、
 路径空格、BIN 地址、校验、退出码、dry-run 及 PATH 幂等性。
 CI 不声称验证实体开发板的烧录和调试。
+
+Neovim 的 ARM 头文件识别、Cortex-Debug attach 配置与串口观测见 [机器人实践环境](robotics-workflow.md#neovim-与-stm32)。

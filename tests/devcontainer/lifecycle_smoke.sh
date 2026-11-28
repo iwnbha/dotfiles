@@ -69,7 +69,7 @@ assert_container_state() {
     mason_data_root="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/packages"
     [[ -s "$mason_manifest" ]] || fail "Mason provisioning manifest is missing"
     mapfile -t mason_tools <"$mason_manifest"
-    [[ "${#mason_tools[@]}" -eq 33 ]] || fail "Mason provisioning manifest is not 33/33 (tools + LSP servers)"
+    [[ "${#mason_tools[@]}" -eq 34 ]] || fail "Mason provisioning manifest is not 34/34 (tools + LSP servers)"
     unique_count="$(sort -u "$mason_manifest" | wc -l | tr -d ' ')"
     [[ "$unique_count" -eq "${#mason_tools[@]}" ]] || fail "Mason provisioning manifest contains duplicates"
     for mason_tool in "${mason_tools[@]}"; do
@@ -231,7 +231,7 @@ cleanup() {
         [[ -n "$container_id" ]] || continue
         if [[ "$status" -ne 0 ]]; then
             # Export before deleting the container, including failed post-create installs.
-            docker exec "$container_id" python3 \
+            docker exec "$container_id" /home/linuxbrew/.linuxbrew/bin/python3 \
                 /workspaces/dotfiles-lifecycle/tests/nvim/collect_evidence.py \
                 --state /home/vscode/.local/state --logs /tmp/dotfiles-lifecycle-logs \
                 --output /tmp/dotfiles-ci-export --status "$status" \
@@ -280,13 +280,14 @@ extract_result() {
 log_line() {
     local log_file="${1:?log file is required}"
     local marker="${2:?log marker is required}"
-    grep -nF "$marker" "$log_file" | tail -n 1 | cut -d: -f1
+    grep -nF "$marker" "$log_file" | tail -n 1 | cut -d: -f1 ||
+        fail "Missing lifecycle marker: $marker ($log_file)"
 }
 
 run_devcontainer up --workspace-folder "$WORKSPACE" 2>&1 | tee "$FIRST_LOG"
 START_LINE="$(log_line "$FIRST_LOG" 'Dev Container post-create start')"
 ATTEMPT_LINE="$(log_line "$FIRST_LOG" 'post-create Neovim provisioning attempt')"
-TOOLS_LINE="$(log_line "$FIRST_LOG" 'required tools complete: 33/33')"
+TOOLS_LINE="$(log_line "$FIRST_LOG" 'required tools complete: 34/34')"
 PROVISION_LINE="$(log_line "$FIRST_LOG" 'post-create Neovim provisioning complete')"
 POST_CREATE_LINE="$(log_line "$FIRST_LOG" 'Dev Container post-create complete')"
 OUTCOME_LINE="$(log_line "$FIRST_LOG" '"outcome":"success"')"

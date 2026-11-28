@@ -164,7 +164,8 @@ for tool in contract["tools"]:
     if not tool["profiles"] or set(tool["profiles"]) - set(profiles):
         fail(f"invalid profile membership for {key}")
 
-if names(contract, "workstation", "brew") != WORKSTATION_BREWS | {"duti"}:
+# duti and physical serial access belong to the workstation only.
+if names(contract, "workstation", "brew") != WORKSTATION_BREWS | {"duti", "tio"}:
     fail("workstation formula set drifted from the pre-profile baseline")
 if names(contract, "devcontainer", "brew") != WORKSTATION_BREWS:
     fail("Dev Container formula set no longer matches the Linux workstation baseline")

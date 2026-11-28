@@ -214,3 +214,5 @@ stm32 list
 ```
 
 没有连接开发板时，`list` 没有探针结果属于正常情况。工具路径自动检测已安装的 CLT，也可通过 `STM32_CUBE_CLT` 为项目固定版本。`stm32 connect` 简化 SWD 连接；`stm32 cli ...` 和原有 `stm32 -c ...` 完整保留原生参数。构建、烧录、GDB、dry-run 与覆盖方式见 [STM32 终端工作流](stm32-workflow.md)。
+
+机器人实践的目录、固定版本 SDK、串口、Python/MuJoCo 隔离环境和 Neovim 板级调试，见 [机器人实践环境](robotics-workflow.md)。

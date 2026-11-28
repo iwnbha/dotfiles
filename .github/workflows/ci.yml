@@ -247,6 +247,7 @@ jobs:
           stylua --check home/dot_config/nvim tests/nvim
           nvim -n -u NONE -i NONE --headless "+set rtp^=$PWD/home/dot_config/nvim" "+luafile tests/nvim/run_contract.lua" "tests/nvim/color_unit_contract.lua"
           nvim -n -u NONE -i NONE --headless "+set rtp^=$PWD/home/dot_config/nvim" "+luafile tests/nvim/run_contract.lua" "tests/nvim/python_provider_ownership_contract.lua"
+          nvim -n -u NONE -i NONE --headless "+set rtp^=$PWD/home/dot_config/nvim" "+luafile tests/nvim/run_contract.lua" "tests/nvim/stm32_editor.lua"
           hadolint --failure-threshold error .devcontainer/Dockerfile
 
           yazi_version="$(yazi --version)"
