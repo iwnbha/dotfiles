@@ -1,0 +1,29 @@
+#compdef stm32
+
+local context state state_descr line
+typeset -A opt_args
+_arguments -C \
+    '--dry-run[print the resolved command without executing it]' \
+    '1:command:->command' \
+    '*::argument:->arguments'
+case "$state" in
+    command)
+        local -a commands=(
+            'list:list probes/interfaces' 'connect:connect to a target'
+            'flash:write and verify an explicit firmware file' 'reset:reset a target'
+            'build:run cmake --build' 'gdb:run ARM GDB' 'server:run ST-LINK GDB server'
+            'cli:pass through native Programmer arguments' 'doctor:show tool paths'
+            'help:show usage'
+        )
+        _describe 'STM32 command' commands
+        ;;
+    arguments)
+        case "$words[1]" in
+            list) compadd stlink-only stlink stlink-shared uart usb all ;;
+            connect|reset)
+                compadd 'port=SWD' 'port=JTAG' 'mode=UR' 'mode=HOTPLUG' 'mode=NORMAL' 'sn=' 'freq=' 'ap=' shared
+                ;;
+            flash|gdb|build|server|cli) _files ;;
+        esac
+        ;;
+esac
