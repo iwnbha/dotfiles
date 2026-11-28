@@ -72,7 +72,7 @@ chezmoi diff --no-pager
 chezmoi apply
 ```
 
-这一步会安装工作站工具（包括 Chrome 和 Proton Pass），部署 Shell、Ghostty、Neovim、Git 与 SSH 配置，并应用 Finder、Dock、键盘和截图等 macOS 偏好。还会写入 Chrome 的 Proton Pass 扩展安装声明；首次启用、登录和密码管理开关按第 6 步完成。如果部署提示 Agent 或公钥缺失，回到第 2 步，确认指纹匹配后重新运行 `chezmoi apply`。成功后**打开一个新的终端窗口**，在新窗口完成下面的检查。[部署范围与维护手册](operations.md#初始化)
+这一步会安装工作站工具（包括 Chrome、Proton Pass 和 Markdown Preview），部署 Shell、Ghostty、Neovim、Git 与 SSH 配置，并应用 Finder、Dock、键盘和截图等 macOS 偏好。Markdown 文件的默认阅读器和 Finder 预览也会自动恢复。还会写入 Chrome 的 Proton Pass 扩展安装声明；首次启用、登录和密码管理开关按第 6 步完成。如果部署提示 Agent 或公钥缺失，回到第 2 步，确认指纹匹配后重新运行 `chezmoi apply`。成功后**打开一个新的终端窗口**，在新窗口完成下面的检查。[部署范围与维护手册](operations.md#初始化)
 
 ## 5. 验证 GitHub、默认签名和日用配置
 
@@ -127,6 +127,30 @@ chezmoi diff -- ~/.codex/AGENTS.md
 ```
 
 源文件路径应以 `home/private_dot_codex/private_AGENTS.md` 结尾，权限应显示 `-rw-------`。部署内容一致时，最后一条命令没有输出。以后修改全局说明，编辑该源文件，再运行 `chezmoi apply -- ~/.codex/AGENTS.md`。
+
+### 验证 Markdown 阅读与编辑
+
+macOS `workstation` 会先安装 `markdown-preview` 和 `duti`，再注册应用、将 `.md` / `.markdown` 的默认打开程序设为 **Markdown Preview**，并启用其 Finder Quick Look 扩展。双击文件即可阅读，在 Finder 选中文件后按空格预览；终端可用 `mdp README.md` 阅读、`nvim README.md` 编辑。Linux 和 Dev Container 不执行这段配置。
+
+```sh
+duti -x md
+duti -x markdown
+pluginkit -m -i doc.md-preview.quick-look
+```
+
+前两条输出末行应为 `doc.md-preview`；第三条应以 `+` 标记启用的扩展。再用一份包含中文、表格和链接的 Markdown 文档检查实际显示。应用仍受当前 Homebrew cask 的 macOS 最低版本要求约束。
+
+应用内 **Settings → General → Open documents in** 需要首次人工选择编辑器。如果已有 `Neovim in Ghostty.app` 启动器，选中它；该启动器是本机单独配置的，目前不由此仓库创建，新 Mac 可以先在终端用 `nvim` 编辑。macOS 可能阻止自动读取或写入应用容器，部署脚本不会覆盖其沙盒偏好、请求辅助功能权限或关闭系统保护。
+
+默认应用脚本只在首次部署或内容变化时运行。需要单独恢复时，在确认源文件内容后执行以下命令，无需重跑其他初始化脚本：
+
+```sh
+markdown_script="$(chezmoi source-path)/.chezmoiscripts/run_onchange_after_91_markdown_preview.sh.tmpl"
+chezmoi execute-template < "$markdown_script"
+chezmoi execute-template < "$markdown_script" | bash
+```
+
+如需更换阅读器，先修改或移除该脚本中的关联和扩展设置，再通过 Finder「显示简介 → 打开方式 → 全部更改」选择新应用。移除 Brew 声明或脚本不会自动卸载应用、清除已设置的默认关联或禁用扩展；可用 `pluginkit -e ignore -i doc.md-preview.quick-look` 手动禁用此预览扩展。
 
 ## 6. 统一使用 Proton Pass 管理密码
 

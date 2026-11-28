@@ -80,6 +80,7 @@ WORKSTATION_CASKS = {
     "font-symbols-only-nerd-font",
     "ghostty",
     "google-chrome",
+    "markdown-preview",
     "orbstack",
     "proton-pass",
 }
@@ -163,7 +164,7 @@ for tool in contract["tools"]:
     if not tool["profiles"] or set(tool["profiles"]) - set(profiles):
         fail(f"invalid profile membership for {key}")
 
-if names(contract, "workstation", "brew") != WORKSTATION_BREWS:
+if names(contract, "workstation", "brew") != WORKSTATION_BREWS | {"duti"}:
     fail("workstation formula set drifted from the pre-profile baseline")
 if names(contract, "devcontainer", "brew") != WORKSTATION_BREWS:
     fail("Dev Container formula set no longer matches the Linux workstation baseline")
@@ -198,6 +199,15 @@ if zsh.get("conditions", {}).get("workstation") != "linux":
 if zsh.get("conditions", {}).get("devcontainer", "all") != "all":
     fail("Dev Container Zsh must be unconditional")
 
+for name in ("duti", "markdown-preview"):
+    tool = next(tool for tool in contract["tools"] if tool["name"] == name)
+    if (
+        tool["owner"] != "workstation"
+        or tool["profiles"] != ["workstation"]
+        or tool.get("conditions") != {"workstation": "mac"}
+    ):
+        fail(f"{name} must remain exclusive to macOS workstations")
+
 if (ROOT / "Brewfile").read_bytes() != (
     PROFILE_DIR / "workstation.Brewfile"
 ).read_bytes():
@@ -214,7 +224,8 @@ if toolchain.count('"markdownlint-cli2"') != 1:
     fail("Neovim must explicitly own markdownlint-cli2 exactly once")
 
 print(f"Brew ownership declarations  {len(seen)}/{len(seen)}")
-print(f"Workstation formulas         {len(WORKSTATION_BREWS)}/{len(WORKSTATION_BREWS)}")
+workstation_count = len(names(contract, "workstation", "brew"))
+print(f"Workstation formulas         {workstation_count}/{workstation_count}")
 print(f"Dev Container formulas       {len(WORKSTATION_BREWS)}/{len(WORKSTATION_BREWS)}")
 print(f"Quality formulas             {len(QUALITY_BREWS)}/{len(QUALITY_BREWS)}")
 print("Markdownlint ownership       Mason-only")

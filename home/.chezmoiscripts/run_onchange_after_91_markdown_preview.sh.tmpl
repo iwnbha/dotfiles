@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Restore Markdown reading after the workstation Brew bundle has installed the app.
+{{- if and .is_mac (eq .machine_profile "workstation") }}
+set -euo pipefail
+
+{{- if .is_arm64 }}
+DUTI_BIN="/opt/homebrew/bin/duti"
+{{- else }}
+DUTI_BIN="/usr/local/bin/duti"
+{{- end }}
+APP_PATH="/Applications/Markdown Preview.app"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+PLUGINKIT="/usr/bin/pluginkit"
+
+for tool in "$DUTI_BIN" "$LSREGISTER" "$PLUGINKIT"; do
+    if [[ ! -x "$tool" ]]; then
+        printf 'Markdown setup: required executable is missing: %s\n' "$tool" >&2
+        exit 1
+    fi
+done
+if [[ ! -d "$APP_PATH/Contents/PlugIns/quick-look.appex" ]]; then
+    printf 'Markdown setup: app or Quick Look extension is missing: %s\n' "$APP_PATH" >&2
+    exit 1
+fi
+
+# Register without launching the app or depending on its first-run UI.
+"$LSREGISTER" -f "$APP_PATH"
+# Both .md and .markdown resolve to this UTI; do not change generic text handlers.
+"$DUTI_BIN" -s doc.md-preview net.daringfireball.markdown all
+for extension in md markdown; do
+    handler="$("$DUTI_BIN" -x "$extension" | tail -n 1)"
+    if [[ "$handler" != doc.md-preview ]]; then
+        printf 'Markdown setup: .%s resolved to unexpected handler %s\n' "$extension" "$handler" >&2
+        exit 1
+    fi
+done
+
+"$PLUGINKIT" -a "$APP_PATH/Contents/PlugIns/quick-look.appex"
+"$PLUGINKIT" -e use -i doc.md-preview.quick-look
+if ! "$PLUGINKIT" -m -i doc.md-preview.quick-look | grep -Eq '^[[:space:]]*\+[[:space:]]+doc\.md-preview\.quick-look\('; then
+    printf 'Markdown setup: Quick Look extension is not enabled\n' >&2
+    exit 1
+fi
+printf 'Markdown Preview: .md/.markdown defaults and Finder Quick Look restored.\n'
+{{- else }}
+# Only macOS workstations own Markdown Preview and its file associations.
+{{- end }}

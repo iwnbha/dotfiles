@@ -489,6 +489,22 @@ conditions = { workstation = "mac" }
 description = "macOS 容器与 Linux 虚拟机运行时"
 
 [[tools]]
+kind = "brew"
+name = "duti"
+owner = "workstation"
+profiles = ["workstation"]
+conditions = { workstation = "mac" }
+description = "macOS 文件类型默认应用恢复"
+
+[[tools]]
+kind = "cask"
+name = "markdown-preview"
+owner = "workstation"
+profiles = ["workstation"]
+conditions = { workstation = "mac" }
+description = "Markdown 阅读器与 Finder Quick Look 预览"
+
+[[tools]]
 kind = "cask"
 name = "font-maple-mono-nf-cn"
 owner = "workstation"

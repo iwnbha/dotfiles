@@ -37,6 +37,7 @@ brew "carapace"  # 跨 CLI 补全
 brew "direnv"  # 目录环境切换
 brew "duf"  # 磁盘概览
 brew "dust"  # 目录空间分析
+brew "duti" if OS.mac?  # macOS 文件类型默认应用恢复
 brew "eza"  # 现代 ls
 brew "fd"  # 文件搜索
 brew "fzf"  # 模糊搜索
@@ -64,6 +65,7 @@ cask "font-maple-mono-nf-cn" if OS.mac?  # Nerd 图标与 CJK fallback
 cask "font-symbols-only-nerd-font" if OS.mac?  # 末级 Nerd Symbols fallback
 cask "ghostty" if OS.mac?  # macOS 终端与配置验证
 cask "google-chrome" if OS.mac?  # 个人工作站浏览器；配合 Proton Pass 扩展
+cask "markdown-preview" if OS.mac?  # Markdown 阅读器与 Finder Quick Look 预览
 cask "orbstack" if OS.mac?  # macOS 容器与 Linux 虚拟机运行时
 cask "proton-pass" if OS.mac?  # Proton Pass 桌面密码管理器
 
