@@ -96,6 +96,11 @@ alias doctor='bash "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/scripts/doctor.sh"'
 alias devdoctor='bash "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/scripts/doctor.sh"'
 alias scan-secrets="gitleaks git --pre-commit --staged --redact --verbose ."
 
+# Retire the old direct alias so it cannot shadow the managed executable.
+if [[ "${aliases[stm32]:-}" == STM32_Programmer_CLI ]]; then
+    unalias stm32
+fi
+
 # 在独立 XDG 目录准备并冒烟验证 Neovim 更新候选；不采用更新、不升级全局工具。
 function devup() {
     (( $# == 0 )) || { print -u2 "devup: 不接受参数"; return 2; }

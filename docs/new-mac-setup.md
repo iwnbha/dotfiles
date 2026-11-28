@@ -177,3 +177,16 @@ cat "$chrome_pass_manifest"
 第一条应无差异，第二条只显示 Chrome Web Store 更新地址。它只证明安装声明已部署；继续在 `chrome://extensions` 确认扩展已启用并登录，重新打开扩展设置核对开关。打开已有登录记录的网站，确认 Proton 能填充；下次注册或更新密码、创建通行密钥时，确认保存目标是 Proton。最后重做第 5 步的 SSH 和签名检查。
 
 2026-11-20 的本机核对中，4 条 Chrome 密码记录均在 Proton 中存在完整副本，Chrome 原记录保留。这个数量仅作为本次迁移记录，新 Mac 按同步后的实际条目核对。
+
+## 7. 按需启用 STM32 开发
+
+从 [ST 官方页面](https://www.st.com/en/development-tools/stm32cubeclt.html) 手动安装 Apple Silicon 版 STM32CubeCLT。chezmoi 管理命令与 Shell 配置，ST 安装包及其许可由本机安装步骤处理。安装后打开新终端：
+
+```sh
+stm32 doctor
+arm-none-eabi-gcc --version
+stm32 cli --version
+stm32 list
+```
+
+没有连接开发板时，`list` 没有探针结果属于正常情况。工具路径自动检测已安装的 CLT，也可通过 `STM32_CUBE_CLT` 为项目固定版本。`stm32 connect` 简化 SWD 连接；`stm32 cli ...` 和原有 `stm32 -c ...` 完整保留原生参数。构建、烧录、GDB、dry-run 与覆盖方式见 [STM32 终端工作流](stm32-workflow.md)。

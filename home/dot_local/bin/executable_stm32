@@ -1,0 +1,172 @@
+#!/usr/bin/env zsh
+
+emulate -LR zsh
+
+usage() {
+    cat <<'EOF'
+Usage: stm32 [--dry-run] <command> [arguments...]
+
+  list [interface...]       List probes (default: stlink-only); "all" lists all
+  connect [connection...]   Connect over SWD; port=... overrides the interface
+  flash FILE [ADDRESS] [connection...] [-- programmer-options...]
+                            Write and verify; BIN requires an explicit address
+  reset [connection...]     Software reset of the selected target
+  build <DIR | --preset NAME> [cmake-build-options...]
+                            Forward to cmake --build; no implicit configuration
+  gdb [arguments...]        Forward to arm-none-eabi-gdb
+  server [arguments...]     Forward to ST-LINK_gdbserver (pass -d for SWD)
+  cli [arguments...]        Forward unchanged to STM32_Programmer_CLI
+  doctor                    Show resolved tool paths; no hardware access
+  help                      Show this help
+
+Native Programmer options also work directly: stm32 -c port=SWD -r32 0x08000000 4
+Use "stm32 cli --help" for the installed Programmer's complete interface.
+All arguments retain their original quoting. Exit status comes from the tool.
+Flash verifies by default; append "-- -rst" to request a reset after verification.
+
+Examples:
+  stm32 list
+  stm32 connect sn=SERIAL freq=1000 mode=UR
+  stm32 --dry-run flash "build/firmware.elf" sn=SERIAL
+  stm32 flash firmware.bin 0x08000000 sn=SERIAL -- -rst
+  stm32 build --preset debug --parallel
+  stm32 server -d -p 61234
+  stm32 gdb build/firmware.elf -ex 'target extended-remote localhost:61234'
+
+Environment:
+  STM32_CUBE_CLT             Select a CLT installation (automatic when unset)
+  STM32_PROGRAMMER_CLI       Override the Programmer executable, as one path
+  STM32_GDB                 Override the ARM GDB executable, as one path
+  STM32_GDBSERVER           Override the ST-LINK GDB server, as one path
+Project presets/toolchain files own MCU flags, linker scripts and output paths.
+EOF
+}
+
+die() { print -u2 -r -- "stm32: $*"; exit 2; }
+
+# Resolve an explicit override or selected CLT strictly; never silently replace
+# a missing pinned tool with a different version from PATH.
+tool_path() {
+    local override="$1" relative="$2" name="$3" selected
+    if [[ -n "$override" ]]; then
+        selected="$override"
+    elif [[ -n "${STM32_CUBE_CLT:-}" ]]; then
+        selected="$STM32_CUBE_CLT/$relative"
+    else
+        selected="${commands[$name]:-}"
+    fi
+    if [[ -z "$selected" || ! -f "$selected" || ! -x "$selected" ]]; then
+        print -u2 -r -- "stm32: $name unavailable: ${selected:-not found in PATH}; check STM32_CUBE_CLT or the executable override"
+        return 127
+    fi
+    print -r -- "$selected"
+}
+
+run_tool() {
+    if (( dry_run )); then
+        printf '%q ' "$@"
+        printf '\n'
+    else
+        exec "$@"
+    fi
+}
+
+typeset -i dry_run=0
+if [[ "${1:-}" == --dry-run ]]; then dry_run=1; shift; fi
+subcommand="${1:-help}"
+(( $# == 0 )) || shift
+case "$subcommand" in help|-h|--help) usage; exit 0 ;; esac
+case "$subcommand" in
+    list|connect|flash|reset|build)
+        if (( $# == 1 )) && [[ "$1" == --help || "$1" == -h ]]; then usage; exit 0; fi
+        ;;
+esac
+
+env_file="${XDG_CONFIG_HOME:-$HOME/.config}/zsh/stm32-env.zsh"
+[[ ! -r "$env_file" ]] || source "$env_file"
+
+case "$subcommand" in
+    doctor)
+        (( $# == 0 )) || die 'doctor takes no arguments'
+        print -r -- "STM32_CUBE_CLT=${STM32_CUBE_CLT:-<PATH>}"
+        typeset -i result=0
+        tool_path "${STM32_PROGRAMMER_CLI:-}" STM32CubeProgrammer/bin/STM32_Programmer_CLI STM32_Programmer_CLI || result=1
+        tool_path '' GNU-tools-for-STM32/bin/arm-none-eabi-gcc arm-none-eabi-gcc || result=1
+        tool_path "${STM32_GDB:-}" GNU-tools-for-STM32/bin/arm-none-eabi-gdb arm-none-eabi-gdb || result=1
+        tool_path "${STM32_GDBSERVER:-}" STLink-gdb-server/bin/ST-LINK_gdbserver ST-LINK_gdbserver || result=1
+        exit "$result"
+        ;;
+    build)
+        (( $# > 0 )) || die 'build requires a build directory or --preset NAME'
+        [[ -n "${commands[cmake]:-}" ]] || { print -u2 'stm32: cmake not found'; exit 127; }
+        run_tool "${commands[cmake]}" --build "$@"
+        exit $?
+        ;;
+    gdb|server)
+        if [[ "$subcommand" == gdb ]]; then
+            tool="$(tool_path "${STM32_GDB:-}" GNU-tools-for-STM32/bin/arm-none-eabi-gdb arm-none-eabi-gdb)" || exit $?
+            run_tool "$tool" "$@"
+        else
+            tool="$(tool_path "${STM32_GDBSERVER:-}" STLink-gdb-server/bin/ST-LINK_gdbserver ST-LINK_gdbserver)" || exit $?
+            # User-specified -cp/config always wins; avoid duplicate server flags.
+            typeset -a server_args=()
+            if [[ -n "${STM32_CUBE_CLT:-}" && ${argv[(Ie)-cp]} == 0 &&
+                  ${argv[(Ie)--stm32cubeprogrammer-path]} == 0 &&
+                  ${argv[(Ie)-c]} == 0 && ${argv[(Ie)--config-file]} == 0 &&
+                  ${#${(M)argv:#--stm32cubeprogrammer-path=*}} == 0 &&
+                  ${#${(M)argv:#--config-file=*}} == 0 ]]; then
+                server_args=(-cp "$STM32_CUBE_CLT/STM32CubeProgrammer/bin")
+            fi
+            run_tool "$tool" "${server_args[@]}" "$@"
+        fi
+        exit $?
+        ;;
+    list|connect|flash|reset|cli|--|-*) ;;
+    *) die "unknown command: $subcommand (see stm32 help)" ;;
+esac
+
+typeset -a args=() connection=() trailing=() address=()
+case "$subcommand" in
+    cli|--) args=("$@") ;;
+    list)
+        if (( $# == 0 )); then args=(-l stlink-only)
+        elif [[ "$1" == all ]]; then shift; args=(-l "$@")
+        else args=(-l "$@")
+        fi
+        ;;
+    connect|reset|flash)
+        if [[ "$subcommand" == flash ]]; then
+            (( $# > 0 )) || die 'flash requires a firmware file'
+            firmware="$1"; shift
+            [[ -f "$firmware" && -r "$firmware" ]] || die "firmware is not a readable file: $firmware"
+            # Absolute paths prevent a filename beginning with '-' becoming an option.
+            firmware="${firmware:a}"
+            case "${firmware:e:l}" in
+                bin)
+                    (( $# > 0 )) || die 'BIN firmware requires an explicit load address'
+                    [[ "$1" =~ '^(0[xX][0-9a-fA-F]+|[0-9]+)$' ]] || die 'BIN firmware requires a hex or decimal load address'
+                    address=("$1"); shift ;;
+                elf|hex|srec|s19) ;;
+                *) die 'use ELF/HEX/SREC/S19, or BIN with an address; other formats: stm32 cli' ;;
+            esac
+        fi
+        # Keep ST's connection tokens intact; '--' separates extra native actions.
+        while (( $# > 0 )); do
+            [[ "$1" != -- ]] || { shift; trailing=("$@"); break; }
+            if [[ "$1" == -* ]]; then
+                [[ "$subcommand" == connect ]] || die 'put extra Programmer options after --'
+                trailing=("$@"); break
+            fi
+            connection+=("$1"); shift
+        done
+        if (( ! ${#${(M)connection:#port=*}} )); then connection=(port=SWD "${connection[@]}"); fi
+        args=(-c "${connection[@]}")
+        if [[ "$subcommand" == flash ]]; then args+=(-w "$firmware" "${address[@]}" -v)
+        elif [[ "$subcommand" == reset ]]; then args+=(-rst)
+        fi
+        args+=("${trailing[@]}")
+        ;;
+    -*) args=("$subcommand" "$@") ;;
+esac
+tool="$(tool_path "${STM32_PROGRAMMER_CLI:-}" STM32CubeProgrammer/bin/STM32_Programmer_CLI STM32_Programmer_CLI)" || exit $?
+run_tool "$tool" "${args[@]}"

@@ -64,6 +64,9 @@ else
     compinit -C -d "${ZCOMPDUMP}"
 fi
 
+autoload -Uz _stm32
+compdef _stm32 stm32
+
 zstyle ':completion:*' use-cache yes
 zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache"
 zstyle ':completion:*' menu select

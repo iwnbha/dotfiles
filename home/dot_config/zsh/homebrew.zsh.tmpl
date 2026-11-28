@@ -19,7 +19,7 @@ typeset -gx HOMEBREW_REPOSITORY="$HOMEBREW_PREFIX"
 typeset -gx VCPKG_ROOT="${VCPKG_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/vcpkg}"
 
 # Zsh's tied arrays update PATH and FPATH without string splitting. This is the
-# only managed PATH owner; the unique attribute makes repeated sourcing
+# managed PATH entry point; the unique attribute makes repeated sourcing
 # idempotent while preserving first priority.
 typeset -gU path fpath
 
@@ -78,8 +78,12 @@ fpath=("${(@)fpath:#/opt/homebrew/*}")
     done
     path=("${context[@]}" "${ordered[@]}" "${globals[@]}" "${missing[@]}")
 }
-fpath=("$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
+fpath=("${XDG_CONFIG_HOME:-$HOME/.config}/zsh/completions" "$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
 export PATH FPATH
+
+# Optional vendor cross-toolchain. Keep login and non-login shells consistent.
+[[ ! -r "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/stm32-env.zsh" ]] || \
+    source "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/stm32-env.zsh"
 
 typeset -gaU _dotfiles_homebrew_infopath
 _dotfiles_homebrew_infopath=(
