@@ -206,6 +206,13 @@ description = "Quiet Ops Prompt"
 
 [[tools]]
 kind = "brew"
+name = "tio"
+owner = "workstation"
+profiles = ["workstation"]
+description = "串口终端、观测与日志记录"
+
+[[tools]]
+kind = "brew"
 name = "direnv"
 owner = "workstation"
 profiles = ["workstation", "devcontainer"]

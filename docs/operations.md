@@ -648,3 +648,7 @@ git -C "$sign_test_dir" verify-commit HEAD
 缺少本地认证或签名私钥时，请从交互终端运行 `chezmoi apply` 设置口令。Linux 初始化脚本通过 Brew 管理的 `gh` 检查 `github.com` 登录状态；已认证时同步公钥，查询或上传失败可在下次 apply 重试。尚未认证时脚本输出手动注册命令。
 
 工作站默认启用提交签名，保留 GitHub HTTPS URL；`git.rewrite_github_https_to_ssh` 可显式启用全局改写，`ghc` 自身使用 SSH。全局 Git ignore 处理系统和编辑器文件，项目缓存与环境文件由仓库级 `.gitignore` 管理。工作站的 `gitleaks` hook 使用 Brew 提供的程序，扫描失败会返回非零；已有非受管 hook 会保留并提示。
+
+### 机器人实践环境
+
+串口工具由 workstation profile 提供，STM32 编辑器集成由 chezmoi 管理；Python、仿真和实际 MCU 工程依赖由实践项目锁定。参见 [Mac 机器人实践环境](robotics-workflow.md)。

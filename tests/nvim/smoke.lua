@@ -211,6 +211,7 @@ end
 assert(codelldb_count == 1, ("Expected codelldb exactly once, got %d"):format(codelldb_count))
 for _, tool in ipairs({
 	"codelldb",
+	"cortex-debug",
 	"gersemi",
 	"markdownlint-cli2",
 	"debugpy",
@@ -380,6 +381,13 @@ assert(type(require("neotest").overseer) == "table", "Neotest Overseer consumer 
 require("lazy").load({ plugins = { "nvim-dap" } })
 local dap = require("dap")
 assert(dap.adapters.codelldb, "codelldb adapter is unavailable")
+assert(type(dap.adapters["cortex-debug"]) == "function", "Cortex-Debug adapter is unavailable")
+for _, filetype in ipairs({ "c", "cpp" }) do
+	local stm32 = vim.tbl_filter(function(config)
+		return config.name == "STM32: attach to existing GDB server"
+	end, dap.configurations[filetype] or {})
+	assert(#stm32 == 1 and stm32[1].request == "attach", "STM32 attach configuration is missing or duplicated")
+end
 assert(#(dap.configurations.zig or {}) >= 2, "Zig launch/attach configurations are unavailable")
 
 dofile("tests/nvim/cmake_presets.lua")

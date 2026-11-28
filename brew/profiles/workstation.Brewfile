@@ -50,6 +50,7 @@ brew "mermaid-cli"  # Mermaid 渲染
 brew "ripgrep"  # 文本搜索
 brew "sd"  # 文本替换
 brew "starship"  # Quiet Ops Prompt
+brew "tio"  # 串口终端、观测与日志记录
 brew "typst"  # 文档与数学公式渲染
 brew "watchexec"  # 文件变化任务执行
 brew "xh"  # HTTP 客户端
