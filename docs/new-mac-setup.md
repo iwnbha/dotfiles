@@ -23,6 +23,8 @@ open -a "Proton Pass"
 
 ## 2. 准备 Proton Pass 里的个人 SSH 密钥
 
+**先确认能在不打开 Proton Pass 的情况下登录 Proton 账户。** 如果已启用两步验证，请备好[独立验证器](https://proton.me/support/2fa-authenticator-app)或已登记的[硬件安全密钥](https://proton.me/support/2fa-security-key)。Proton 账户自身的动态验证码不要存进 Proton Pass，否则新设备登录时可能无法取码。将一次性恢复码另行离线妥善保管。
+
 在桌面应用登录并解锁个人账户。如果保险库里已经有打算用于个人 GitHub 的 SSH 密钥，选中它。如果还没有，可在手机的 Proton Pass 中选择 **+ → Other → SSH Key → Public key → Generate SSH key**，生成 Ed25519 密钥，命名为 `Personal Mac GitHub` 并保存。等该条目同步到 Mac。[Proton SSH Agent 指南](https://proton.me/support/ssh-agent)
 
 在 **Mac 桌面版 Proton Pass → Settings → General → SSH Agent** 勾选 **Use Proton Pass as SSH agent**。首次保存公钥时，在终端运行下面两行。如果提示文件已存在，直接比较下一段的指纹。
@@ -168,19 +170,35 @@ macOS `workstation` 的 `chezmoi apply` 自动完成：
 
 1. 打开 Chrome，在 `chrome://extensions` 确认启用 **Proton Pass**，发布者为 **Proton AG**，扩展 ID 为 `ghmbeldphafepmbegfdlkpapadhbakde`。若 Chrome 已在运行，保存工作后退出并重新打开。若未出现安装提示，或此前曾拒绝/移除此扩展，直接从 [Proton Pass 官方商店页面](https://chromewebstore.google.com/detail/proton-pass-free-password/ghmbeldphafepmbegfdlkpapadhbakde) 安装。[Proton 安装说明](https://proton.me/support/pass-setup)
 2. 在扩展中登录与桌面应用相同的个人 Proton 账户，确认保险库同步完成，将扩展固定到工具栏。桌面应用已登录不代表 Chrome 扩展已经登录。
-3. 打开 **Proton Pass 扩展 → Settings → General**，确认以下开关开启：
+3. 打开 **Proton Pass 扩展 → Settings → General**，按下表逐组核对。两项 **Autosave** 都会提示你确认保存。
 
-   | 开关 | 用途 |
-   | --- | --- |
-   | Use Proton Pass as your browser's default password manager | 由 Proton 接管浏览器密码保存入口 |
-   | Login autofill | 填充登录信息 |
-   | Prompt for auto-save | 提示保存或更新密码 |
-   | Save passkeys | 将新通行密钥保存到 Proton |
-   | Authenticate with passkeys | 使用 Proton 中的通行密钥认证 |
+   | 分组 | 开启 | 关闭 |
+   | --- | --- | --- |
+   | Autofill | Login autofill、Identity autofill、2FA autofill、Credit-card autofill | Auto-copy 2FA code、Basic Auth autofill |
+   | Autosave | Prompt for auto-save、Prompt for auto-save when generating passwords | — |
+   | Autosuggest | Passwords、Email aliases | Copy password |
+   | Passkeys | Save passkeys、Authenticate with passkeys | — |
+   | Display | Show website favicons | Always show username field |
+   | Browser settings | Use Proton Pass as your browser's default password manager | — |
+
+   首次配置时确认 **Pause list** 为空，**Offline mode** 显示已启用。若某个网站没有填充或保存提示，先检查该域名是否在暂停列表中。
 
 4. 打开 `chrome://password-manager/settings`，确认「提供保存密码和通行密钥」「自动登录」「自动创建通行密钥（Automatically create a passkey to sign in faster）」均关闭。第一项可能显示由 Proton Pass 扩展控制。旧版本没有第三项时，更新 Chrome 后再确认。每个日用 Chrome 配置文件都检查一次。[Chrome 密码设置说明](https://support.google.com/chrome/answer/95606)
 5. 在 `chrome://extensions` 停用已安装的 **iCloud Passwords** 及其他密码管理扩展，保留 Proton Pass 作为日用入口。
 6. 打开 **系统设置 → 通用 → 自动填充与密码（AutoFill & Passwords）**，关闭 **自动填充密码和通行密钥（AutoFill Passwords and Passkeys）**。macOS 系统钥匙串继续用于系统和应用凭据；这一步不删除 Apple Passwords 中的记录，也不关闭 iCloud 或系统钥匙串。此配置以 Chrome 为日用浏览器；日后使用 Safari 时需另外配置其填充方式。
+
+### 为第三方网站新增动态验证码（TOTP）
+
+只在网站首次启用「验证器应用」时绑定一次。换 Mac 后先等 Proton Pass 同步，已有动态验证码的登录条目无需重新绑定。**Proton 账户自身按第 2 步单独处理。** [Proton Pass 的 TOTP 功能](https://proton.me/support/pass-2fa)需要支持此功能的付费套餐。
+
+1. 在网站的安全设置中开启两步验证，选择「验证器应用」。核对域名和用户名，找到 Proton Pass 中对应的登录条目。
+2. 任选一种方式保存设置密钥。
+   - **用 Chrome 扩展手动添加**。在网站选择「手动输入」查看设置密钥。打开扩展中的登录条目，选择 **Edit**，将密钥填入 **2FA secret (TOTP)** 并点击 **Save**。
+   - **用手机扫码添加**。在手机 Proton Pass 中编辑同一条目，点 **2FA secret (TOTP)**，用应用内相机扫描网站显示的二维码并保存。
+3. 将条目生成的当前验证码填回网站，确认网站显示两步验证已启用。妥善保管网站提供的恢复码。设置密钥、二维码、验证码和恢复码都不要写入 dotfiles。
+4. 下次登录时，在验证码输入框选择 Proton Pass 的填充提示。若没有提示，打开对应条目，手动输入当前验证码。保持 **2FA autofill** 开启、**Auto-copy 2FA code** 关闭，填完密码后不会自动把验证码复制到剪贴板。
+
+如果 macOS「自动填充与密码」中的「验证码（Verification Codes）」只列出 Apple「密码」，保持原样即可。直接在 Proton Pass 中绑定，无需通过系统打开验证码设置链接。
 
 ### 已有记录：先核对，保留旧副本
 
