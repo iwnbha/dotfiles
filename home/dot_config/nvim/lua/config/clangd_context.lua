@@ -36,7 +36,10 @@ function M.root_dir(bufnr, on_dir)
   -- A definition jump into an external header must stay on the originating
   -- clangd: its HeaderIncluderCache owns the source file's compile command.
   -- Never borrow another project's root or force a language standard.
-  if not root and header then
+  local function resolve_header()
+    if not vim.api.nvim_buf_is_loaded(bufnr) then
+      return
+    end
     -- One buffer has one compilation context, even when two projects are open.
     local clients = vim.lsp.get_clients({ name = "clangd", bufnr = bufnr })
     if #clients == 0 then
@@ -56,8 +59,18 @@ function M.root_dir(bufnr, on_dir)
         root = cwd_root
       end
     end
+    on_dir(root)
   end
-  on_dir(root)
+
+  if root or not header then
+    on_dir(root)
+  elseif vim.fn.win_gettype() == "autocmd" then
+    -- show_document preloads the header in a temporary window. Its alternate
+    -- buffer can belong to a different project until the jump finishes.
+    vim.schedule(resolve_header)
+  else
+    resolve_header()
+  end
 end
 
 function M.before_init(params, config)
