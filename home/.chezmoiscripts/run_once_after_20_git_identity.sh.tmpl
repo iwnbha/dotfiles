@@ -134,7 +134,7 @@ if GH_HOST=github.com "$GH_BIN" auth status --active --hostname github.com &>/de
         echo "    ✘ 无法查询 github.com 认证公钥；本次同步未完成。" >&2
         exit "$status"
     fi
-    if printf '%s\n' "$AUTH_REMOTE_KEYS" | grep -Fqx "$AUTH_MATERIAL"; then
+    if grep -Fqx -- "$AUTH_MATERIAL" <<<"$AUTH_REMOTE_KEYS"; then
         echo "    ✔ 认证秘钥已在 GitHub 注册"
     else
         if GH_HOST=github.com "$GH_BIN" ssh-key add "$AUTH_PUB" --title "$WORKSTATION_HOSTNAME-auth-key"; then
@@ -155,7 +155,7 @@ if GH_HOST=github.com "$GH_BIN" auth status --active --hostname github.com &>/de
         echo "    ✘ 无法查询 github.com 签名公钥；本次同步未完成。" >&2
         exit "$status"
     fi
-    if printf '%s\n' "$SIGN_REMOTE_KEYS" | grep -Fqx "$SIGN_MATERIAL"; then
+    if grep -Fqx -- "$SIGN_MATERIAL" <<<"$SIGN_REMOTE_KEYS"; then
         echo "    ✔ 签名秘钥已在 GitHub 注册"
     else
         if GH_HOST=github.com "$GH_BIN" ssh-key add "$SIGN_PUB" --type signing --title "$WORKSTATION_HOSTNAME-signing-key"; then

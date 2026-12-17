@@ -109,7 +109,7 @@ for command in sweep-delete sweep-force; do
         exit 1
     fi
     [ -n "$output" ]
-    printf '%s\n' "$output" | grep -q 'current-gone'
+    grep -q 'current-gone' <<<"$output"
     git -C "$WORK" show-ref --verify --quiet refs/heads/current-gone
 done
 
@@ -123,7 +123,7 @@ for command in sweep-delete sweep-force; do
     status=$?
     set -e
     [ "$status" -eq 86 ]
-    printf '%s\n' "$output" | grep -q 'SWEEP_CANDIDATE_SENTINEL'
+    grep -q 'SWEEP_CANDIDATE_SENTINEL' <<<"$output"
     git -C "$WORK" show-ref --verify --quiet refs/heads/current-gone
 done
 git -C "$WORK" config --unset alias.sweep

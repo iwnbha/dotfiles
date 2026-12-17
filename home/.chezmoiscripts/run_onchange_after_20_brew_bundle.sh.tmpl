@@ -51,7 +51,7 @@ fi
 echo "📦  正在按现有 Homebrew 元数据安装 ${BREW_PROFILE} profile 缺失依赖..."
 # Homebrew 6 requires explicit trust for third-party formulae. Keep the
 # grant scoped to HashiCorp's Terraform formula instead of the whole tap.
-if "$BREW_BIN" commands | grep -qx "trust"; then
+if "$BREW_BIN" commands | grep -x "trust" >/dev/null; then
     "$BREW_BIN" trust --formula hashicorp/tap/terraform
 fi
 for attempt in 1 2 3; do

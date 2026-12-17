@@ -778,7 +778,7 @@ if grep -q 'command -v gitleaks' "$HOOK_FILE"; then
     echo "legacy managed hook was not upgraded" >&2
     exit 1
 fi
-if find "$CONSUMER_WORKTREE/.git/hooks" -name '.pre-commit.*' -print -quit | grep -q .; then
+if find "$CONSUMER_WORKTREE/.git/hooks" -name '.pre-commit.*' -print -quit | grep . >/dev/null; then
     echo "atomic hook installation left a temporary file behind" >&2
     exit 1
 fi
