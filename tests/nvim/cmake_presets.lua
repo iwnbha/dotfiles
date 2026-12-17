@@ -129,6 +129,17 @@ end
 local ok, err = xpcall(function()
 	require("lazy").load({ plugins = { "cmake-tools.nvim" } })
 	cmake = require("cmake-tools")
+	local function switch_fixture(path)
+		-- A previous run's output window retains its local directory. Revisiting
+		-- it triggers DirChanged and can switch CMakeTools back to the old build.
+		local previous = tasks[#tasks]
+		if previous and previous.name:find("Run", 1, true) then
+			for _, win in ipairs(vim.fn.win_findbuf(previous:get_bufnr())) do
+				vim.api.nvim_win_close(win, false)
+			end
+		end
+		vim.cmd.cd(vim.fn.fnameescape(path))
+	end
 	local guarded_run = cmake.run
 	require("config.cmake_workflow").setup()
 	assert(cmake.run == guarded_run, "Workflow guard setup is not idempotent")
@@ -172,7 +183,7 @@ local ok, err = xpcall(function()
 				command({ "cmake", "--preset", case.preset }, dir)
 				command({ "cmake", "--build", "--preset", case.preset }, dir)
 			else
-				vim.cmd.cd(vim.fn.fnameescape(dir))
+				switch_fixture(dir)
 				local config = cmake.get_config()
 				config.configure_preset = case.preset
 				config.build_preset = case.preset
@@ -235,6 +246,7 @@ local ok, err = xpcall(function()
 				local run_windows = #vim.api.nvim_list_wins()
 				editor_command("run")
 				assert(#vim.api.nvim_list_wins() == run_windows, "Repeated run created another output window")
+				assert(cmake.get_config().cwd == dir, "Repeated run switched CMake projects")
 			end
 			verify(dir, case.preset)
 			print("CMake preset ownership passed: " .. case.name .. " / " .. entry)
@@ -353,7 +365,7 @@ local ok, err = xpcall(function()
 	-- configure, select, build and actually run the freshly saved program.
 	local fresh = join(root, "first-run")
 	fixture(fresh, true)
-	vim.cmd.cd(vim.fn.fnameescape(fresh))
+	switch_fixture(fresh)
 	config = cmake.get_config()
 	config.configure_preset, config.build_preset = "dev", "dev"
 	assert(vim.uv.fs_stat(join(fresh, "build")) == nil)
@@ -538,7 +550,7 @@ local ok, err = xpcall(function()
 	for _, case in ipairs({ "cancel", "target-cancel", "configure-failure" }) do
 		local project = join(root, case)
 		fixture(project, true)
-		vim.cmd.cd(vim.fn.fnameescape(project))
+		switch_fixture(project)
 		config = cmake.get_config()
 		local cancelled = false
 		vim.ui.select = function(_, _, callback)

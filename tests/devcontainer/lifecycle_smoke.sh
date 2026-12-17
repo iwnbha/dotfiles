@@ -43,10 +43,10 @@ assert_container_state() {
 
     [[ -z "${SSH_AUTH_SOCK:-}" ]] || fail "SSH_AUTH_SOCK leaked into the Dev Container"
     [[ -z "${OP_SSH_AUTH_SOCK:-}" ]] || fail "OP_SSH_AUTH_SOCK leaked into the Dev Container"
-    if [[ -d "$HOME/.ssh" ]] && find "$HOME/.ssh" -type s -print -quit | grep -q .; then
+    if [[ -d "$HOME/.ssh" ]] && find "$HOME/.ssh" -type s -print -quit | grep . >/dev/null; then
         fail "An SSH agent socket was mounted under the container home"
     fi
-    if [[ -d "$HOME/.ssh" ]] && find "$HOME/.ssh" -type f \( -name 'id_*' -o -name '*.pem' -o -name github_auth -o -name git_signing \) -print -quit | grep -q .; then
+    if [[ -d "$HOME/.ssh" ]] && find "$HOME/.ssh" -type f \( -name 'id_*' -o -name '*.pem' -o -name github_auth -o -name git_signing \) -print -quit | grep . >/dev/null; then
         fail "A host-style private key exists in the Dev Container"
     fi
 

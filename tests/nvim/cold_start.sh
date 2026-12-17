@@ -70,10 +70,10 @@ run_nvim lazy-restore "+luafile tests/nvim/restore_lock.lua" "+Lazy! restore" \
     "+luafile tests/nvim/provision.lua" +qa
 grep -Fq "Tree-sitter evidence parser provisioning 5/5: c,cpp,python,rust,zig" \
     "$LOG_DIR/lazy-restore.log" || {
-    cat "$LOG_DIR/lazy-restore.log" >&2
-    echo "Tree-sitter evidence parser provisioning did not complete" >&2
-    exit 1
-}
+        cat "$LOG_DIR/lazy-restore.log" >&2
+        echo "Tree-sitter evidence parser provisioning did not complete" >&2
+        exit 1
+    }
 run_nvim startup-policy "+luafile tests/nvim/startup_policy.lua" +qa
 run_nvim mason-recovery "-u" "NONE" "-n" "-i" "NONE" "+set rtp^=$PWD/home/dot_config/nvim" \
     "+luafile tests/nvim/run_contract.lua" "tests/nvim/mason_recovery.lua"
@@ -81,10 +81,10 @@ grep -Fq "Mason recovery contract passed:" "$LOG_DIR/mason-recovery.log"
 run_nvim completion-contract "-n" "+luafile tests/nvim/run_contract.lua" "tests/nvim/completion_contract.lua"
 grep -Fq "Completion interaction contract passed: LazyVim defaults, LuaSnip expansion, replacement plugin topology." \
     "$LOG_DIR/completion-contract.log" || {
-    cat "$LOG_DIR/completion-contract.log" >&2
-    echo "Completion interaction contract did not complete" >&2
-    exit 1
-}
+        cat "$LOG_DIR/completion-contract.log" >&2
+        echo "Completion interaction contract did not complete" >&2
+        exit 1
+    }
 run_nvim_expected_failure completion-contract-negative "-n" \
     "+lua vim.g.dotfiles_completion_contract_negative = true" \
     "+luafile tests/nvim/run_contract.lua" "tests/nvim/completion_contract.lua"
@@ -158,9 +158,9 @@ uv pip install --no-config --no-python-downloads --python "$(command -v python3)
     --target "$TEST_ROOT/python-workflow-deps" 'pytest==9.0.3'
 DOTFILES_PYTHON_PACKAGES="$TEST_ROOT/python-workflow-deps" \
     bash tests/nvim/python_workflow.sh >"$LOG_DIR/python-workflow.log" 2>&1 || {
-    cat "$LOG_DIR/python-workflow.log" >&2
-    exit 1
-}
+        cat "$LOG_DIR/python-workflow.log" >&2
+        exit 1
+    }
 for marker in PYTHON_WORKFLOW_COMPLETE PYTHON_SELECTION_ORDER_COMPLETE PYTHON_SELECTION_SCOPE_COMPLETE PYTHON_TERMINAL_COMPLETE; do
     grep -Fq "$marker" "$LOG_DIR/python-workflow.log"
 done
