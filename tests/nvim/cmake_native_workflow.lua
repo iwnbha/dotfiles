@@ -323,6 +323,9 @@ local ok, err = xpcall(function()
 		components = { "default", { "cmake_workflow_guard", root = a } },
 	})
 	local trigger = modified(a, "switch.txt", { "save hook changes selected project" })
+	-- Save in the selected window. A temporary window for a hidden buffer
+	-- would restore the old window's local directory after the hook returns.
+	vim.api.nvim_set_current_buf(trigger)
 	local before = cmake.get_config()
 	vim.api.nvim_create_autocmd("BufWritePost", {
 		buffer = trigger,
