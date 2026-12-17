@@ -153,9 +153,18 @@ return {
         },
         -- LazyVim's SQL extra forces ANSI. Let SQLFluff load the buffer's
         -- project dialect, retaining Conform's native require_cwd guard.
-        sqlfluff = {
-          args = { "format", "--stdin-filename", "$FILENAME", "-" },
-        },
+        sqlfluff = function(buf)
+          local sql = require("config.sql")
+          local enabled, clickhouse = sql.sqlfluff(buf)
+          return {
+            condition = function()
+              return enabled
+            end,
+            -- 'format' uppercases case-sensitive ClickHouse functions and types.
+            args = clickhouse and { "fix", "--rules", "layout", "--stdin-filename", "$FILENAME", "-" }
+              or { "format", "--stdin-filename", "$FILENAME", "-" },
+          }
+        end,
       },
     },
   },
@@ -177,6 +186,21 @@ return {
     opts = function(_, opts)
       opts.linters_by_ft = opts.linters_by_ft or {}
       opts.linters_by_ft.cmake = {}
+      opts.linters = opts.linters or {}
+      opts.linters.sqlfluff = {
+        condition = function()
+          return require("config.sql").sqlfluff(0)
+        end,
+        args = {
+          "lint",
+          "--format=json",
+          "--stdin-filename",
+          function()
+            return vim.api.nvim_buf_get_name(0)
+          end,
+          "-",
+        },
+      }
     end,
   },
 

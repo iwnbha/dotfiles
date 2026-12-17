@@ -449,6 +449,23 @@ cmake --workflow --preset dev
 
 `cmake --workflow --preset dev` 不只是首次构建：它还会生成 clangd 所需的 `build/dev/compile_commands.json`。对于包含 `.cxx.toml` 的受管项目，若该固定位置的文件不存在，Neovim 会报告缺失事实并提示项目 flags 可能不完整；workflow 完成后若当前文件仍使用旧编译上下文，可在该源文件执行 `:ClangdProjectRefresh`，只刷新附着于它的唯一 clangd，并保留该客户端的其他缓冲区；其他项目的 clangd 不会一起重启。其他项目的 `.clangd` 语义不由 dotfiles 解析或改写。C/C++ Buffer 默认使用 4 空格实时缩进，与 cxx 模板的 `.clang-format` 保持一致；项目自己的 EditorConfig 仍可覆盖该默认值，保存时由 clang-format 作最终格式化。
 
+#### ClickHouse 与 ByteHouse SQL
+
+打开 `.sql` 文件后，用 `:SQLDialect` 查看当前方言和 SQLFluff 格式化策略。两个方言沿用现有主题的字段、类型、函数和字符串颜色。Neovim 仅替换该缓冲区的高亮，保留 `filetype=sql`、补全和数据库工具。普通 SQL 继续使用原有的 Tree-sitter 配置。
+
+| 需要 | 操作 |
+| --- | --- |
+| 临时指定方言 | `:SQLDialect clickhouse` 或 `:SQLDialect bytehouse`，只影响当前缓冲区 |
+| 恢复普通高亮或自动识别 | `:SQLDialect sql` 或 `:SQLDialect auto` |
+| 让普通查询下次也能识别 | 文件名以 `.clickhouse.sql` 或 `.bytehouse.sql` 结尾，或在首行写 `-- dialect: clickhouse` 或 `-- dialect: bytehouse` |
+| 检查未保存的 SQL | 安装 ClickHouse CLI 后执行 `:ClickHouseCheck`。它只将当前缓冲区传给本机 [clickhouse format](https://clickhouse.com/docs/concepts/features/tools-and-utilities/clickhouse-format) 的 `--quiet --multiquery`，不保存、不连接数据库、不执行查询 |
+
+自动识别先看首行和文件名，再看项目的 SQLFluff 方言。明确配置的 PostgreSQL、T-SQL 等方言优先于内容推断。没有指定方言时，检查开头 200 行内的前 32 KiB，跳过常见注释和引号内容。`MergeTree` 系列、`Nullable(...)`、`DateTime64(...)` 和 `PREWHERE` 等可触发 ClickHouse 高亮。`CnchMergeTree` 等 Cnch 引擎和 `HaUniqueMergeTree` 触发 ByteHouse 高亮，在 ClickHouse 项目中也能单独识别。`UNIQUE KEY` 单独出现不会切换方言。
+
+ClickHouse 项目可在已有 `.sqlfluff` 的 `[sqlfluff]` 下设置 `dialect = clickhouse`，或在 `pyproject.toml` 的 `[tool.sqlfluff.core]` 下设置 `dialect = "clickhouse"`。诊断使用当前文件路径。自动格式化仅调整排版，保留[函数和类型的大小写](https://clickhouse.com/docs/reference/syntax)。只开启高亮不会新建项目配置，也不会启用自动格式化。
+
+ByteHouse 缓冲区跳过 SQLFluff 自动诊断和格式化，避免将 [CnchMergeTree 的 UNIQUE KEY 等扩展](https://docs.volcengine.com/docs/bytehouse-cloud-data-warehouse-version/cnchmergetree-engine?lang=en) 误判为错误。离线检查使用本机 ClickHouse 解析器，多语句报错位置相对于出错的语句。ByteHouse 专属语法、表结构及权限仍需在目标环境另行确认。
+
 #### C++ 代码骨架与语义补全
 
 C++ 可调用值使用 `DxCallable`，不改变类型名的颜色。clangd 适配器结合真实 AST、semantic tokens 和同一 buffer 的 document highlights：直接 lambda、明确写出的函数指针／引用（含成员函数指针、回调参数／字段）以及函数衰减初始化的 `auto` 可以在声明处识别；仿函数、`std::function`、`std::ref`／`std::bind_front` 结果、复制或工厂返回的闭包，则在存在 clangd 已解析成功的直接调用时，将同一符号的声明和引用统一投影。没有调用证据的未知对象／别名、依赖模板和未解析代码保持原角色；这不是任意类型的完整可调用性判定，也不是调用一定有效的保证。

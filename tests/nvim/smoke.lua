@@ -397,6 +397,7 @@ dofile("tests/nvim/clangd_documentation.lua")
 dofile("tests/nvim/clangd_lsp_documentation.lua")
 dofile("tests/nvim/project_format.lua")
 dofile("tests/nvim/sql_format.lua")
+dofile("tests/nvim/sql_dialect.lua")
 dofile("tests/nvim/mason_inventory.lua")
 
 print("Neovim toolchain smoke tests passed")
