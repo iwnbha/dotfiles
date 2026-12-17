@@ -59,13 +59,15 @@ end
 vim.ui.select = function(items, opts, callback)
 	selections = selections + 1
 	if opts.kind == "overseer_task" then
+		-- TaskAction deduplicates finished tasks by name. Pick the unique
+		-- shell task so the result is independent of completion times.
 		for _, item in ipairs(items) do
-			if item.id == tasks[2].id then
+			if item.id == tasks[3].id then
 				callback(item)
 				return
 			end
 		end
-		error("second project task missing")
+		error("shell task missing")
 	end
 	eq(opts.kind, "overseer_task_options", "task action picker")
 	local found = false
@@ -89,6 +91,7 @@ end
 local captured_input
 local selected_index = 2
 vim.ui.select = function(items, opts, callback)
+	assert(vim.tbl_contains(items, tasks[1]) and vim.tbl_contains(items, tasks[2]), "same-name export tasks missing")
 	local selected
 	for _, task in ipairs(items) do
 		assert(opts.format_item(task):find(task.cwd, 1, true), "project must be visible in task picker")
